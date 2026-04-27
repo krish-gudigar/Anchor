@@ -1,0 +1,368 @@
+openapi: 3.0.0
+info:
+  title: Anchor Memory Assistant API
+  description: |
+    REST API for Anchor - A compassionate memory assistant for Alzheimer's patients and caregivers.
+    
+    ## Features
+    - 🔐 JWT Authentication
+    - 👥 Multi-role support (Patient, Caregiver)
+    - 🧠 Cognitive exercises & progress tracking
+    - 👨‍👩‍👧‍👦 Family member management
+    - 📋 Task & appointment management
+    - 📊 Health reports & analytics
+    - 🔔 SOS alerts
+    - 📁 File uploads
+    
+    ## Authentication
+    All endpoints (except auth) require Bearer token:
+    ```
+    Authorization: Bearer <your-jwt-token>
+    ```
+  version: 2.0.0
+  contact:
+    name: Anchor Team
+  license:
+    name: ISC
+
+servers:
+  - url: http://localhost:3000
+    description: Local development
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    User:
+      type: object
+      required: [id, name, email, role]
+      properties:
+        id:
+          type: string
+          example: ANC-ABC123
+        name:
+          type: string
+          example: John Doe
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [patient, caregiver]
+        place:
+          type: string
+        relation:
+          type: string
+        phone:
+          type: string
+        age:
+          type: string
+        photo_url:
+          type: string
+          format: url
+        linked_patient_id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+
+    Task:
+      type: object
+      required: [id, patient_id, title, date, time]
+      properties:
+        id:
+          type: string
+        patient_id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        date:
+          type: string
+          format: date
+        time:
+          type: string
+        status:
+          type: string
+          enum: [pending, done]
+        notified:
+          type: boolean
+
+    Relative:
+      type: object
+      properties:
+        id:
+          type: string
+        patient_id:
+          type: string
+        name:
+          type: string
+        relation:
+          type: string
+        age:
+          type: string
+        phone:
+          type: string
+
+    CognitiveSession:
+      type: object
+      properties:
+        exercise_type:
+          type: string
+          enum: [word-recall, story-recall, name-face, pattern-recall, sequence-sort, speed-match]
+        score:
+          type: integer
+        total:
+          type: integer
+        responseTimeMs:
+          type: integer
+        difficulty:
+          type: integer
+          enum: [1, 2, 3, 4]
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+        statusCode:
+          type: integer
+
+paths:
+  /api/auth/signup:
+    post:
+      summary: Register a new user
+      tags: [Authentication]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, role]
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 6
+                role:
+                  type: string
+                  enum: [patient, caregiver]
+                place:
+                  type: string
+                phone:
+                  type: string
+      responses:
+        '201':
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '409':
+          description: Email already registered
+
+  /api/auth/login:
+    post:
+      summary: Login user
+      tags: [Authentication]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, role]
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+                role:
+                  type: string
+                  enum: [patient, caregiver]
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid credentials
+
+  /api/auth/me:
+    get:
+      summary: Get current user
+      tags: [Authentication]
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+
+  /api/tasks/{patientId}:
+    get:
+      summary: Get tasks for patient
+      tags: [Tasks]
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Task list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tasks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Task'
+
+  /api/tasks:
+    post:
+      summary: Create task
+      tags: [Tasks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [patientId, title, date, time]
+              properties:
+                patientId:
+                  type: string
+                title:
+                  type: string
+                description:
+                  type: string
+                date:
+                  type: string
+                  format: date
+                time:
+                  type: string
+      responses:
+        '201':
+          description: Task created
+
+  /api/cognitive/record:
+    post:
+      summary: Record cognitive exercise session
+      tags: [Cognitive]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [patientId, exerciseType, sessionData]
+              properties:
+                patientId:
+                  type: string
+                exerciseType:
+                  type: string
+                sessionData:
+                  $ref: '#/components/schemas/CognitiveSession'
+      responses:
+        '200':
+          description: Session recorded
+
+  /api/cognitive/summary/{patientId}:
+    get:
+      summary: Get cognitive performance summary
+      tags: [Cognitive]
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Performance summary
+
+  /api/challenges/{patientId}/today:
+    get:
+      summary: Get today's challenges
+      tags: [Challenges]
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Today's challenges
+
+  /api/sos:
+    post:
+      summary: Trigger SOS alert
+      tags: [SOS]
+      responses:
+        '201':
+          description: Alert created
+
+  /health:
+    get:
+      summary: Health check
+      tags: [System]
+      security: []
+      responses:
+        '200':
+          description: Server healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  timestamp:
+                    type: string
+                    format: date-time
+                  uptime:
+                    type: number
+
+tags:
+  - name: Authentication
+  - name: Tasks
+  - name: Cognitive
+  - name: Challenges
+  - name: SOS
+  - name: System

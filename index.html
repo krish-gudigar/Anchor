@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anchor – Memory Assistant</title>
+    <meta name="description"
+        content="Anchor is a compassionate memory assistant designed for Alzheimer's patients and their caregivers.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- ==================== TOAST NOTIFICATIONS ==================== -->
+    <div id="toast-container"></div>
+
+    <!-- ==================== AUTH PAGE ==================== -->
+    <div id="auth-page" class="page">
+        <div class="auth-bg">
+            <div class="auth-container">
+                <div class="auth-logo">
+                    <span class="logo-icon">⚓</span>
+                    <h1>Anchor</h1>
+                    <p class="tagline">Your Memory Companion</p>
+                </div>
+
+                <div class="auth-tabs">
+                    <button class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Login</button>
+                    <button class="auth-tab" id="tab-signup" onclick="switchAuthTab('signup')">Sign Up</button>
+                </div>
+
+                <!-- Login Form -->
+                <form id="login-form" class="auth-form" onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label for="login-email">Email</label>
+                        <input type="email" id="login-email" placeholder="Enter your email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">Password</label>
+                        <input type="password" id="login-password" placeholder="Enter your password" required>
+                    </div>
+                    <div class="form-group">
+                        <label>I am a</label>
+                        <div class="role-toggle">
+                            <input type="radio" id="login-role-patient" name="login-role" value="patient" checked>
+                            <label for="login-role-patient" class="role-pill">🧑 Patient</label>
+                            <input type="radio" id="login-role-caregiver" name="login-role" value="caregiver">
+                            <label for="login-role-caregiver" class="role-pill">🤝 Caregiver</label>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">Login</button>
+                </form>
+
+                <!-- Signup Form -->
+                <form id="signup-form" class="auth-form hidden" onsubmit="handleSignup(event)">
+                    <div class="form-group">
+                        <label for="signup-name">Full Name</label>
+                        <input type="text" id="signup-name" placeholder="Enter your full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-email">Email</label>
+                        <input type="email" id="signup-email" placeholder="Enter your email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-password">Password</label>
+                        <input type="password" id="signup-password" placeholder="Create a password" required>
+                    </div>
+                    <div class="form-group">
+                        <label>I am a</label>
+                        <div class="role-toggle">
+                            <input type="radio" id="signup-role-patient" name="signup-role" value="patient" checked
+                                onchange="togglePatientFields()">
+                            <label for="signup-role-patient" class="role-pill">🧑 Patient</label>
+                            <input type="radio" id="signup-role-caregiver" name="signup-role" value="caregiver"
+                                onchange="togglePatientFields()">
+                            <label for="signup-role-caregiver" class="role-pill">🤝 Caregiver</label>
+                        </div>
+                    </div>
+                    <div id="patient-extra-fields">
+                        <div class="form-group">
+                            <label for="signup-place">Your Location / Place</label>
+                            <input type="text" id="signup-place" placeholder="e.g. Home, Chennai">
+                        </div>
+                    </div>
+                    <div id="caregiver-extra-fields" class="hidden">
+                        <div class="form-group">
+                            <label for="signup-relation">Your Relation to Patient</label>
+                            <input type="text" id="signup-relation" placeholder="e.g. Daughter, Son, Nurse">
+                        </div>
+                        <div class="form-group">
+                            <label for="signup-phone">Your Phone Number</label>
+                            <input type="tel" id="signup-phone" placeholder="e.g. 9876543210">
+                        </div>
+                        <div class="form-group">
+                            <label for="signup-age">Your Age</label>
+                            <input type="number" id="signup-age" placeholder="e.g. 35">
+                        </div>
+                        <div class="form-group">
+                            <label for="signup-photo">Profile Photo (optional) - For Patient QR</label>
+                            <input type="file" id="signup-photo" accept="image/*">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== USER ID MODAL ==================== -->
+    <div id="userid-modal" class="modal-overlay hidden">
+        <div class="modal-card success-card">
+            <span class="modal-emoji">🎉</span>
+            <h2>Account Created!</h2>
+            <p>Your unique Patient ID is:</p>
+            <div class="user-id-display" id="new-user-id">ANC-XXXXXX</div>
+            <button class="btn btn-outline" onclick="copyUserId()">📋 Copy ID</button>
+            <p class="hint">Share this ID with your caregiver so they can connect with you.</p>
+            <button class="btn btn-primary btn-full" onclick="closeUserIdModal()">Continue to Login</button>
+        </div>
+    </div>
+
+    <!-- ==================== PATIENT DASHBOARD ==================== -->
+    <div id="patient-dashboard" class="page hidden">
+
+        <!-- Patient Header -->
+        <header class="dashboard-header">
+            <div class="header-left">
+                <span class="logo-icon-sm">⚓</span>
+                <span class="header-title">Anchor</span>
+            </div>
+            <div class="header-right">
+                <span class="user-id-badge" id="patient-id-badge">ANC-XXXX</span>
+                <button class="btn btn-sm btn-outline" onclick="logout()">Logout</button>
+            </div>
+        </header>
+
+        <!-- Greeting Modal -->
+        <div id="greeting-modal" class="modal-overlay hidden">
+            <div class="modal-card greeting-card">
+                <span class="modal-emoji">👋</span>
+                <h2 id="greeting-text">Good Morning!</h2>
+                <h3 id="greeting-name">Welcome back!</h3>
+                <div class="greeting-info">
+                    <div class="greeting-item">
+                        <span class="greeting-icon">📅</span>
+                        <span id="greeting-date">Friday, 27 Feb 2026</span>
+                    </div>
+                    <div class="greeting-item">
+                        <span class="greeting-icon">🕐</span>
+                        <span id="greeting-time">6:15 PM</span>
+                    </div>
+                    <div class="greeting-item">
+                        <span class="greeting-icon">📍</span>
+                        <span id="greeting-place">Home</span>
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-full" onclick="closeGreeting()">Start Your Day ☀️</button>
+            </div>
+        </div>
+
+        <!-- Patient Home -->
+        <div id="patient-home" class="sub-page dashboard-content">
+            <!-- Gradient Header -->
+            <div class="ph-header">
+                <div class="ph-header-content">
+                    <p class="ph-greeting-label" id="home-greeting-text">Good Morning,</p>
+                    <h1 class="ph-greeting-name" id="home-greeting-name">Friend!</h1>
+                    <div class="ph-meta-pills">
+                        <span class="ph-pill" id="home-greeting-date">Friday, 17 April 2026</span>
+                        <span class="ph-pill" id="home-greeting-time">7:16 am</span>
+                        <span class="ph-pill" id="home-greeting-place">Home</span>
+                    </div>
+                </div>
+                <div class="ph-header-circle"></div>
+            </div>
+
+            <!-- Quick Actions -->
+            <p class="ph-section-label">QUICK ACTIONS</p>
+            <div class="ph-action-list">
+                <div class="ph-action-card ph-ac-purple" onclick="showPatientSection('qr-scanner')">
+                    <div class="ph-ac-icon ph-icon-purple"><span>📷</span></div>
+                    <div class="ph-ac-text">
+                        <h3>Scan QR Code</h3>
+                        <p>Point camera — Instantly know who someone is</p>
+                    </div>
+                    <span class="ph-ac-arrow">→</span>
+                </div>
+                <div class="ph-action-card ph-ac-red" onclick="showPatientSection('reminders')">
+                    <div class="ph-ac-icon ph-icon-red"><span>⏰</span></div>
+                    <div class="ph-ac-text">
+                        <h3>My Reminders</h3>
+                        <p>Things to do and remember today</p>
+                    </div>
+                    <span class="ph-ac-arrow">→</span>
+                </div>
+                <div class="ph-action-card ph-ac-blue" onclick="showPatientSection('exercises')">
+                    <div class="ph-ac-icon ph-icon-blue"><span>🧩</span></div>
+                    <div class="ph-ac-text">
+                        <h3>Mind Games</h3>
+                        <p>Fun exercises to keep your mind sharp</p>
+                    </div>
+                    <span class="ph-ac-arrow">→</span>
+                </div>
+                <div class="ph-action-card ph-ac-amber" onclick="showPatientSection('daily-challenges')">
+                    <div class="ph-ac-icon ph-icon-amber"><span>🎯</span></div>
+                    <div class="ph-ac-text">
+                        <h3>Daily Challenge</h3>
+                        <p>Your personalised brain training for today</p>
+                    </div>
+                    <span class="ph-ac-arrow">→</span>
+                </div>
+                <div class="ph-action-card ph-ac-rose" onclick="showPatientSection('relations')">
+                    <div class="ph-ac-icon ph-icon-rose"><span>👥</span></div>
+                    <div class="ph-ac-text">
+                        <h3>My People</h3>
+                        <p>See your family and loved ones</p>
+                    </div>
+                    <span class="ph-ac-arrow">→</span>
+                </div>
+                <div class="ph-action-card ph-ac-indigo" onclick="showPatientSection('voice-journal')">
+                    <div class="ph-ac-icon ph-icon-indigo"><span>🎙️</span></div>
+                    <div class="ph-ac-text">
+                        <h3>Voice Journal</h3>
+                        <p>Record your thoughts and memories</p>
+                    </div>
+                    <span class="ph-ac-arrow">→</span>
+                </div>
+                <div class="ph-action-card ph-ac-cyan" onclick="showPatientSection('brain-checkin')">
+                    <div class="ph-ac-icon ph-icon-cyan"><span>🧠</span></div>
+                    <div class="ph-ac-text">
+                        <h3>Brain Check-in</h3>
+                        <p>Quick daily mood and health check</p>
+                    </div>
+                    <span class="ph-ac-arrow">→</span>
+                </div>
+                <div class="ph-action-card ph-ac-sos" onclick="triggerSOS()">
+                    <div class="ph-ac-icon ph-icon-sos"><span>📞</span></div>
+                    <div class="ph-ac-text">
+                        <h3>Emergency SOS</h3>
+                        <p>Tap to call for help immediately</p>
+                    </div>
+                    <span class="ph-ac-arrow">→</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- QR Scanner Section -->
+        <div id="patient-qr-scanner" class="sub-page hidden">
+            <div class="sub-header">
+                <button class="btn-back" onclick="showPatientSection('home')">← Back</button>
+                <h2>📸 Scan QR Code</h2>
+            </div>
+            <div class="scanner-container">
+                <p class="scanner-hint">Point your camera at a QR code to learn about the person</p>
+                <div id="qr-reader"></div>
+                <button class="btn btn-primary btn-full" id="start-scan-btn" onclick="startScanning()">Start
+                    Scanner</button>
+                <button class="btn btn-outline btn-full hidden" id="stop-scan-btn" onclick="stopScanning()">Stop
+                    Scanner</button>
+            </div>
+            <div id="scan-result" class="hidden">
+                <div class="scan-result-card">
+                    <div class="relation-avatar" id="scan-avatar">J</div>
+                    <h3 id="scan-result-name">Name</h3>
+                    <div class="relation-details">
+                        <p><strong>Relation:</strong> <span id="scan-result-relation"></span></p>
+                        <p><strong>Age:</strong> <span id="scan-result-age"></span></p>
+                        <p><strong>Phone:</strong> <span id="scan-result-phone"></span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scan Person Popup Modal -->
+        <div id="scan-person-modal" class="modal-overlay hidden">
+            <div class="scan-popup-card">
+                <button class="scan-popup-close" onclick="closeScanPopup()">✕</button>
+                <div class="scan-popup-avatar" id="popup-avatar">?</div>
+                <h2 class="scan-popup-name" id="popup-name">Name</h2>
+                <div class="scan-popup-relation-badge" id="popup-relation-badge">Your Family</div>
+                <div class="scan-popup-info">
+                    <div class="scan-popup-info-item">
+                        <span class="scan-popup-info-icon">🎂</span>
+                        <span id="popup-age">—</span>
+                    </div>
+                    <div class="scan-popup-info-item">
+                        <span class="scan-popup-info-icon">📞</span>
+                        <span id="popup-phone">—</span>
+                    </div>
+                </div>
+                <div id="popup-memories-section" class="scan-popup-memories hidden">
+                    <h3>💝 Memories Together</h3>
+                    <div id="popup-memories-list" class="scan-popup-memories-list"></div>
+                </div>
+                <div class="scan-popup-actions">
+                    <button class="btn btn-primary btn-full" onclick="closeScanPopup()">Got it 💜</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reminders Section -->
+        <div id="patient-reminders" class="sub-page hidden">
+            <div class="sub-header">
+                <button class="btn-back" onclick="showPatientSection('home')">← Back</button>
+                <h2>⏰ My Reminders</h2>
+            </div>
+            <div id="reminders-today">
+                <h3 class="list-title">Today's Tasks</h3>
+                <div id="patient-tasks-list" class="task-list">
+                    <p class="empty-state">No tasks for today 🎉</p>
+                </div>
+            </div>
+            <div id="reminders-upcoming">
+                <h3 class="list-title">Upcoming</h3>
+                <div id="patient-upcoming-list" class="task-list">
+                    <p class="empty-state">No upcoming tasks</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mind Exercises Section -->
+        <div id="patient-exercises" class="sub-page hidden">
+            <div class="sub-header">
+                <button class="btn-back" onclick="exitExercise()">← Back</button>
+                <h2>🧩 Mind Games</h2>
+            </div>
+            <div id="exercise-menu">
+                <div id="exercise-performance-summary"></div>
+                <p class="section-desc">Personalized cognitive therapy that adapts to your performance!</p>
+                <div class="exercise-grid">
+                    <div class="exercise-card card-teal" id="ex-card-word-recall"
+                        onclick="startExercise('word-recall')">
+                        <span class="exercise-icon">🔤</span>
+                        <h3>Word Recall</h3>
+                        <p>Remember a list of words</p>
+                    </div>
+                    <div class="exercise-card card-lavender" id="ex-card-story-recall"
+                        onclick="startExercise('story-recall')">
+                        <span class="exercise-icon">📖</span>
+                        <h3>Story Recall</h3>
+                        <p>Read a story & answer questions</p>
+                    </div>
+                    <div class="exercise-card card-amber" id="ex-card-name-face" onclick="startExercise('name-face')">
+                        <span class="exercise-icon">🎭</span>
+                        <h3>Name-Face Match</h3>
+                        <p>Match names to faces</p>
+                    </div>
+                    <div class="exercise-card card-emerald" id="ex-card-pattern-recall"
+                        onclick="startExercise('pattern-recall')">
+                        <span class="exercise-icon">🔲</span>
+                        <h3>Pattern Recall</h3>
+                        <p>Memorize visual patterns</p>
+                    </div>
+                    <div class="exercise-card card-indigo" id="ex-card-sequence-sort"
+                        onclick="startExercise('sequence-sort')">
+                        <span class="exercise-icon">🔢</span>
+                        <h3>Sequence Sort</h3>
+                        <p>Arrange items in order</p>
+                    </div>
+                    <div class="exercise-card card-flame" id="ex-card-speed-match"
+                        onclick="startExercise('speed-match')">
+                        <span class="exercise-icon">⚡</span>
+                        <h3>Speed Match</h3>
+                        <p>Quick same-or-different</p>
+                    </div>
+                </div>
+            </div>
+            <div id="exercise-container" class="hidden"></div>
+        </div>
+
+        <!-- Daily Challenges Section -->
+        <div id="patient-daily-challenges" class="sub-page hidden">
+            <div class="sub-header">
+                <button class="btn-back" onclick="showPatientSection('home')">← Back</button>
+                <h2>🎯 Daily Challenge</h2>
+            </div>
+            <div id="daily-challenges-container">
+                <div style="text-align:center;padding:3rem">
+                    <div class="loading-spinner"></div>
+                    <p>Loading your challenges...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- My People / Relations Section -->
+        <div id="patient-relations" class="sub-page hidden">
+            <div class="sub-header">
+                <button class="btn-back" onclick="showPatientSection('home')">← Back</button>
+                <h2>👨‍👩‍👧‍👦 My People</h2>
+            </div>
+            <div id="patient-relations-list" class="relations-grid">
+                <p class="empty-state">No people added yet. Ask your caregiver to add family members.</p>
+            </div>
+        </div>
+
+        <!-- Voice Journal Section -->
+        <div id="patient-voice-journal" class="sub-page hidden">
+            <div class="sub-header">
+                <button class="btn-back" onclick="showPatientSection('home')">← Back</button>
+                <h2>🎙️ Voice Journal</h2>
+            </div>
+
+            <!-- Recording UI -->
+            <div class="vj-recorder-card">
+                <p class="vj-hint" id="vj-hint">Tap the microphone to start recording your memory</p>
+                <div class="vj-mic-container">
+                    <button class="vj-mic-btn" id="vj-mic-btn" onclick="toggleVoiceRecording()">
+                        <span class="vj-mic-icon" id="vj-mic-icon">🎤</span>
+                    </button>
+                    <div class="vj-pulse" id="vj-pulse"></div>
+                </div>
+                <div class="vj-timer hidden" id="vj-timer">00:00</div>
+                <div class="vj-status" id="vj-status"></div>
+                
+                <!-- Transcript Preview -->
+                <div class="vj-transcript-preview hidden" id="vj-transcript-preview">
+                    <h4>📝 What I heard:</h4>
+                    <p id="vj-transcript-text"></p>
+                    <div class="vj-extracted hidden" id="vj-extracted">
+                        <div class="vj-tags" id="vj-extracted-tags"></div>
+                    </div>
+                    <div class="vj-actions">
+                        <button class="btn btn-primary" onclick="saveVoiceMemory()">💾 Save Memory</button>
+                        <button class="btn btn-outline" onclick="discardVoiceMemory()">✖ Discard</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="vj-search-container">
+                <input type="text" id="vj-search-input" class="vj-search-input" 
+                       placeholder="🔍 Search by person, emotion, or keyword..." 
+                       oninput="searchVoiceMemories()">
+            </div>
+
+            <!-- Timeline -->
+            <div class="vj-timeline" id="vj-timeline">
+                <div class="vj-empty-state" id="vj-empty-state">
+                    <span class="vj-empty-icon">📔</span>
+                    <p>Your voice journal is empty</p>
+                    <p class="vj-empty-sub">Record your first memory using the microphone above</p>
+                </div>
+            </div>
+
+            <!-- Browser Support Warning -->
+            <div class="vj-browser-warning hidden" id="vj-browser-warning">
+                <p>⚠️ Voice recording requires Chrome or Edge browser for best results.</p>
+            </div>
+        </div>
+
+        <!-- Brain Check-in (CVI) Section -->
+        <div id="patient-brain-checkin" class="sub-page hidden">
+            <div class="sub-header">
+                <button class="btn-back" onclick="showPatientSection('home')">← Back</button>
+                <h2>🧠 Brain Check-in</h2>
+            </div>
+
+            <!-- Already completed today -->
+            <div class="cvi-completed hidden" id="cvi-completed">
+                <div class="cvi-score-card">
+                    <h3>Today's Check-in Complete! ✅</h3>
+                    <div class="cvi-score-ring" id="cvi-score-ring">
+                        <span class="cvi-score-value" id="cvi-score-value">--</span>
+                        <span class="cvi-score-label">CVI Score</span>
+                    </div>
+                    <p class="cvi-score-desc" id="cvi-score-desc">Your cognitive voice index for today</p>
+                </div>
+            </div>
+
+            <!-- Check-in UI -->
+            <div class="cvi-session" id="cvi-session">
+                <div class="cvi-prompt-card">
+                    <p class="cvi-prompt-label">💬 Today's Question:</p>
+                    <h3 class="cvi-prompt-text" id="cvi-prompt-text">Loading...</h3>
+                    <p class="cvi-prompt-hint">Speak freely for 60–90 seconds. Take your time!</p>
+                </div>
+
+                <div class="cvi-recorder-card">
+                    <div class="vj-mic-container">
+                        <button class="vj-mic-btn" id="cvi-mic-btn" onclick="toggleCVIRecording()">
+                            <span class="vj-mic-icon">🎤</span>
+                        </button>
+                        <div class="vj-pulse" id="cvi-pulse"></div>
+                    </div>
+                    <div class="vj-timer hidden" id="cvi-timer">00:00</div>
+                    <div class="vj-status" id="cvi-status"></div>
+                    <p class="vj-hint" id="cvi-hint">Tap the microphone to begin</p>
+                </div>
+
+                <!-- Processing / Results -->
+                <div class="cvi-results hidden" id="cvi-results">
+                    <div class="cvi-score-card">
+                        <h3>📊 Your Results</h3>
+                        <div class="cvi-score-ring" id="cvi-result-ring">
+                            <span class="cvi-score-value" id="cvi-result-score">--</span>
+                            <span class="cvi-score-label">CVI Score</span>
+                        </div>
+                        <div class="cvi-features" id="cvi-features"></div>
+                        <div class="cvi-actions">
+                            <button class="btn btn-primary" onclick="submitCVISession()">💾 Save Results</button>
+                            <button class="btn btn-outline" onclick="retryCVISession()">🔄 Try Again</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating SOS Button -->
+        <button id="sos-float-btn" onclick="triggerSOS()">
+            <span class="sos-text">SOS</span>
+            <span class="sos-sub">Emergency</span>
+        </button>
+    </div>
+
+    <!-- SOS Confirmation Modal -->
+    <div id="sos-modal" class="modal-overlay hidden">
+        <div class="modal-card sos-card">
+            <span class="modal-emoji sos-pulse">🆘</span>
+            <h2>Emergency Alert Sent!</h2>
+            <p>Your caregivers have been notified. Stay calm, help is on the way.</p>
+            <button class="btn btn-primary btn-full" onclick="closeSOSModal()">OK, I Understand</button>
+        </div>
+    </div>
+
+    <!-- ==================== CAREGIVER DASHBOARD ==================== -->
+    <div id="caregiver-dashboard" class="page hidden">
+
+        <!-- Caregiver Header -->
+        <header class="dashboard-header caregiver-header">
+            <div class="header-left">
+                <span class="logo-icon-sm">⚓</span>
+                <span class="header-title">Anchor</span>
+            </div>
+            <div class="header-right">
+                <span class="linked-patient-badge" id="linked-patient-badge">Patient: ---</span>
+                <button class="btn btn-sm btn-outline" onclick="logout()">Logout</button>
+            </div>
+        </header>
+
+        <!-- SOS Alert Banner -->
+        <div id="sos-alert-banner" class="sos-banner hidden">
+            <span>🚨</span>
+            <span id="sos-banner-text">Your patient triggered an emergency alert!</span>
+            <button class="btn btn-sm" onclick="dismissSOSBanner()">Dismiss</button>
+        </div>
+
+        <!-- Link Patient Modal -->
+        <div id="link-patient-modal" class="modal-overlay hidden">
+            <div class="modal-card">
+                <span class="modal-emoji">🔗</span>
+                <h2>Link a Patient</h2>
+                <p>Enter the patient's unique Anchor ID to connect with them.</p>
+                <div class="form-group">
+                    <label for="link-patient-input">Patient ID</label>
+                    <input type="text" id="link-patient-input" placeholder="e.g. ANC-A3K7D2">
+                </div>
+                <button class="btn btn-primary btn-full" onclick="linkPatient()">Connect</button>
+            </div>
+        </div>
+
+        <!-- Caregiver Home -->
+        <div id="caregiver-home" class="sub-page dashboard-content">
+            <!-- Header Row -->
+            <div class="cg-home-header">
+                <div>
+                    <h1 class="cg-welcome" id="caregiver-welcome">Welcome back, Krish</h1>
+                    <p class="cg-subtitle" id="cg-subtitle">Caregiver dashboard · Akash's care overview</p>
+                </div>
+                <span class="cg-date" id="cg-header-date">Friday, 17 April 2026</span>
+            </div>
+
+            <!-- Alert Banner -->
+            <div class="cg-alert-banner" id="cg-alert-banner">
+                <span class="cg-alert-dot"></span>
+                <span id="cg-alert-text">Your patient has 0 incomplete reminders today.</span>
+            </div>
+
+            <!-- Stats Row -->
+            <div class="cg-stats-row">
+                <div class="cg-stat-card">
+                    <span class="cg-stat-label">CVI SCORE</span>
+                    <div class="cg-stat-value"><strong id="cg-stat-cvi">--</strong><span class="cg-stat-unit"> / 100</span></div>
+                    <span class="cg-stat-trend" id="cg-stat-cvi-trend"></span>
+                </div>
+                <div class="cg-stat-card">
+                    <span class="cg-stat-label">TASKS COMPLETED</span>
+                    <div class="cg-stat-value"><strong id="cg-stat-tasks">0</strong><span class="cg-stat-unit" id="cg-stat-tasks-total"> / 0</span></div>
+                    <span class="cg-stat-trend cg-trend-neutral">Today</span>
+                </div>
+                <div class="cg-stat-card">
+                    <span class="cg-stat-label">MIND GAMES STREAK</span>
+                    <div class="cg-stat-value"><strong id="cg-stat-streak">0</strong></div>
+                    <span class="cg-stat-trend cg-trend-green" id="cg-stat-streak-label">days in a row</span>
+                </div>
+                <div class="cg-stat-card">
+                    <span class="cg-stat-label">LAST ACTIVE</span>
+                    <div class="cg-stat-value cg-stat-time" id="cg-stat-active">--</div>
+                    <span class="cg-stat-trend cg-trend-neutral" id="cg-stat-active-sub">Today</span>
+                </div>
+            </div>
+
+            <!-- Feature Cards Grid -->
+            <div class="cg-cards-grid">
+                <div class="cg-feature-card" onclick="showCaregiverSection('patient-overview')">
+                    <div class="cg-fc-top">
+                        <div class="cg-fc-icon cg-fci-purple">🩺</div>
+                        <span class="cg-fc-badge cg-badge-green">Live</span>
+                    </div>
+                    <h3>Patient Dashboard</h3>
+                    <p>Full activity overview — mood, games, reminders, and cognitive scores in one place.</p>
+                    <div class="cg-fc-footer">
+                        <span class="cg-fc-meta" id="cg-fc-overview-meta">Updated just now</span>
+                        <span class="cg-fc-action">View →</span>
+                    </div>
+                </div>
+                <div class="cg-feature-card" onclick="showCaregiverSection('qr-generator')">
+                    <div class="cg-fc-top">
+                        <div class="cg-fc-icon cg-fci-teal">📱</div>
+                    </div>
+                    <h3>My QR Code</h3>
+                    <p>Generate and share Akash's QR code so family members can identify themselves instantly.</p>
+                    <div class="cg-fc-footer">
+                        <span class="cg-fc-meta" id="cg-fc-qr-id"></span>
+                        <span class="cg-fc-action">Generate →</span>
+                    </div>
+                </div>
+                <div class="cg-feature-card" onclick="showCaregiverSection('relatives')">
+                    <div class="cg-fc-top">
+                        <div class="cg-fc-icon cg-fci-rose">👥</div>
+                        <span class="cg-fc-badge cg-badge-purple" id="cg-fc-members-badge">0 members</span>
+                    </div>
+                    <h3>Manage Family</h3>
+                    <p>Add relatives and assign roles — who Akash will see in his "My People" section.</p>
+                    <div class="cg-fc-footer">
+                        <span class="cg-fc-meta" id="cg-fc-family-meta"></span>
+                        <span class="cg-fc-action">Manage →</span>
+                    </div>
+                </div>
+                <div class="cg-feature-card" onclick="showCaregiverSection('tasks')">
+                    <div class="cg-fc-top">
+                        <div class="cg-fc-icon cg-fci-amber">📋</div>
+                        <span class="cg-fc-badge cg-badge-red" id="cg-fc-tasks-badge"></span>
+                    </div>
+                    <h3>Manage Tasks</h3>
+                    <p>Set and edit daily reminders and tasks shown to Akash each morning.</p>
+                    <div class="cg-fc-footer">
+                        <span class="cg-fc-meta" id="cg-fc-tasks-meta"></span>
+                        <span class="cg-fc-action">Edit →</span>
+                    </div>
+                </div>
+                <div class="cg-feature-card" onclick="showCaregiverSection('reports')">
+                    <div class="cg-fc-top">
+                        <div class="cg-fc-icon cg-fci-green">📄</div>
+                        <span class="cg-fc-badge cg-badge-teal" id="cg-fc-reports-badge"></span>
+                    </div>
+                    <h3>Patient Reports</h3>
+                    <p>Upload and view doctor reports, prescriptions, and clinical notes.</p>
+                    <div class="cg-fc-footer">
+                        <span class="cg-fc-meta" id="cg-fc-reports-meta"></span>
+                        <span class="cg-fc-action">View →</span>
+                    </div>
+                </div>
+                <div class="cg-feature-card" onclick="showCaregiverSection('cvi-trends')">
+                    <div class="cg-fc-top">
+                        <div class="cg-fc-icon cg-fci-indigo">🧠</div>
+                        <span class="cg-fc-badge cg-badge-amber" id="cg-fc-cvi-badge"></span>
+                    </div>
+                    <h3>CVI Trends</h3>
+                    <p>Cognitive Voice Index — track Akash's cognitive health over days, weeks, and months.</p>
+                    <div class="cg-fc-footer">
+                        <span class="cg-fc-meta" id="cg-fc-cvi-meta"></span>
+                        <span class="cg-fc-action">Analyse →</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CVI Trends Section -->
+        <div id="caregiver-cvi-trends" class="sub-page hidden">
+            <div class="sub-header">
+                <button class="btn-back" onclick="showCaregiverSection('home')">← Back</button>
+                <h2>🧠 CVI Trends</h2>
+            </div>
+            <div class="cvi-trend-container">
+                <div class="cvi-trend-chart-card">
+                    <h3>Cognitive Voice Index Over Time</h3>
+                    <canvas id="cvi-chart" height="250"></canvas>
+                    <p class="cvi-trend-note" id="cvi-trend-note">Loading data...</p>
+                </div>
+                <div class="cvi-warnings-panel" id="cvi-warnings-panel">
+                    <h3>⚠️ Observations</h3>
+                    <div id="cvi-warnings-list">
+                        <p class="cvi-no-warnings">No concerns detected at this time.</p>
+                    </div>
+                </div>
+                <div class="cvi-history" id="cvi-history">
+                    <h3>📋 Recent Sessions</h3>
+                    <div id="cvi-history-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Patient Overview Section -->
+        <div id="caregiver-patient-overview" class="sub-page hidden">
+            <div class="sub-header">
+                <button class="btn-back" onclick="showCaregiverSection('home')">← Back</button>
+                <h2>🩺 Patient Dashboard</h2>
+            </div>
+            <div id="patient-overview-container">
+                <div style="text-align:center;padding:3rem">
+                    <div class="loading-spinner"></div>
+                    <p>Loading patient data...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- QR Generator Section -->
+        <div id="caregiver-qr-generator" class="sub-page hidden">
+            <div class="sub-header">
+                <button class="btn-back" onclick="showCaregiverSection('home')">← Back</button>
+                <h2>📱 My QR Code</h2>
+            </div>
+            <div class="qr-display-container">
+                <p class="section-desc">Show this QR code to the patient so they can scan and recognize you.</p>
+                <div class="qr-card">
+                    <div id="caregiver-qr-display"></div>
+                    <p id="caregiver-qr-name" class="qr-label">Your Name</p>
+                    <p id="caregiver-qr-relation" class="qr-sublabel">Relation</p>
+                </div>
+                <button class="btn btn-primary" onclick="downloadQR('caregiver-qr-display')">⬇️ Download QR</button>
+            </div>
+        </div>
+
+        <!-- Manage Relatives Section -->
+        <div id="caregiver-relatives" class="sub-page hidden">
+            <div class="sub-header">
+                <button class="btn-back" onclick="showCaregiverSection('home')">← Back</button>
+                <h2>👨‍👩‍👧‍👦 Manage Family</h2>
+            </div>
+            <div class="form-card">
+                <h3>Add a Relative</h3>
+                <form id="add-relative-form" onsubmit="addRelative(event)">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="rel-name">Name</label>
+                            <input type="text" id="rel-name" placeholder="Full name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="rel-relation">Relation</label>
+                            <input type="text" id="rel-relation" placeholder="e.g. Daughter" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="rel-age">Age</label>
+                            <input type="number" id="rel-age" placeholder="Age" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="rel-phone">Phone</label>
+                            <input type="tel" id="rel-phone" placeholder="Phone number" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">Add Relative & Generate QR</button>
+                </form>
+            </div>
+            <h3 class="list-title">Relatives</h3>
+            <div id="relatives-list" class="relations-grid">
+                <p class="empty-state">No relatives added yet.</p>
+            </div>
+        </div>
+
+        <!-- Manage Tasks Section -->
+        <div id="caregiver-tasks" class="sub-page hidden">
+            <div class="sub-header">
+                <button class="btn-back" onclick="showCaregiverSection('home')">← Back</button>
+                <h2>📋 Manage Tasks</h2>
+            </div>
+            <div class="form-card">
+                <h3>Add a Task</h3>
+                <form id="add-task-form" onsubmit="addTask(event)">
+                    <div class="form-group">
+                        <label for="task-title">Task Title</label>
+                        <input type="text" id="task-title" placeholder="e.g. Take morning medicine" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="task-desc">Description</label>
+                        <textarea id="task-desc" rows="2" placeholder="Optional details..."></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="task-date">Date</label>
+                            <input type="date" id="task-date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="task-time">Time</label>
+                            <input type="time" id="task-time" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">Add Task</button>
+                </form>
+            </div>
+            <h3 class="list-title">Current Tasks</h3>
+            <div id="caregiver-tasks-list" class="task-list">
+                <p class="empty-state">No tasks added yet.</p>
+            </div>
+        </div>
+
+        <!-- Patient Reports Section -->
+        <div id="caregiver-reports" class="sub-page hidden">
+            <div class="sub-header">
+                <button class="btn-back" onclick="showCaregiverSection('home')">← Back</button>
+                <h2>📊 Patient Reports</h2>
+            </div>
+            <div class="form-card">
+                <h3>Add a Report</h3>
+                <form id="add-report-form" onsubmit="addReport(event)">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="report-date">Date</label>
+                            <input type="date" id="report-date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="report-category">Category</label>
+                            <select id="report-category" required>
+                                <option value="">Select...</option>
+                                <option value="Medical">Medical</option>
+                                <option value="Behavioral">Behavioral</option>
+                                <option value="Cognitive">Cognitive</option>
+                                <option value="General">General</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="report-notes">Notes</label>
+                        <textarea id="report-notes" rows="3" placeholder="Describe the observation..."
+                            required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="report-file">📎 Attach File (optional)</label>
+                        <input type="file" id="report-file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.txt">
+                        <p style="font-size:0.78rem;color:var(--text-light);margin-top:4px">Max 10 MB — PDF, images, or
+                            documents</p>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">Save Report</button>
+                </form>
+            </div>
+            <h3 class="list-title">Report History</h3>
+            <div id="reports-list" class="reports-timeline">
+                <p class="empty-state">No reports yet.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SCRIPTS ==================== -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
