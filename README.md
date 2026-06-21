@@ -120,4 +120,3 @@ See [docs/API.md](docs/API.md) for full API documentation.
 
 ## License
 
-MIT
